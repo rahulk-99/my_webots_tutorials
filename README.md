@@ -1,5 +1,9 @@
 # Walker Robot Package
 
+## Author
+
+RAHUL KUMAR - rahulk99@umd.edu
+
 ## Overview
 
 This package implements a simple walker algorithm similar to a Roomba robot vacuum cleaner. The robot moves forward until it encounters an obstacle (without colliding), then rotates in place until the path ahead is clear. After that, it moves forward again and repeats the process. Each time the robot rotates, it alternates between rotating clockwise and counterclockwise.
@@ -48,24 +52,14 @@ The implementation uses the **State Design Pattern** to manage different behavio
 ros2 launch walker walker_launch.py record_bag:=false
 ```
 
-### Launch with Bag Recording (default)
+### Launch with Bag Recording
 
 ```bash
 ros2 launch walker walker_launch.py record_bag:=true
 ```
 
-Or simply:
-```bash
-ros2 launch walker walker_launch.py
-```
+The bag file will be saved to `src/walker/results/walker_bag/` 
 
-The bag file will be saved to `src/walker/results/walker_bag/` (in the source directory for git tracking)
-
-### Disable Bag Recording
-
-```bash
-ros2 launch walker walker_launch.py record_bag:=false
-```
 
 ## Recording Bag Files
 
@@ -93,13 +87,6 @@ This will show:
 - Topic names and types
 - Message counts
 
-### Compressing Bag Files
-
-If the bag file is too large for GitHub:
-
-```bash
-ros2 bag compress src/walker/results/walker_bag/
-```
 
 ## Playing Back Bag Files
 
@@ -171,7 +158,6 @@ The code is structured to support **Level 1 (Unit Testing)** and **Level 2 (Inte
 - Individual methods can be tested in isolation (e.g., `isObstacleDetected()`, `updateSensors()`)
 - State classes can be tested independently
 - Pure functions with clear inputs/outputs
-- No hidden dependencies
 
 ### Level 2 Testing Support
 - Component interactions can be tested (Walker ↔ States)
@@ -185,15 +171,10 @@ The code is structured to support **Level 1 (Unit Testing)** and **Level 2 (Inte
 - **Mockable Interfaces**: Abstract `WalkerState` interface allows mocking
 - **State Access**: Current state can be queried via `getCurrentStateName()`
 
-For detailed testing support documentation, see `TESTING_SUPPORT.md`.
-
 ## License
 
 This package is licensed under the Apache License 2.0. See LICENSE file for details.
 
-## Author
-
-rahulk99
 
 ## Assumptions
 
@@ -217,10 +198,4 @@ If you see "plugin cannot be found" error:
 2. Verify distance sensors are enabled in the world file
 3. Check `/cmd_vel` topic: `ros2 topic echo /cmd_vel`
 4. Verify plugin is loaded: Check launch output for errors
-
-### Bag file too large
-
-1. Use compression: `ros2 bag compress <bag_path>`
-2. Verify camera topics are excluded (they should not appear in bag info)
-3. Consider reducing recording duration
 
