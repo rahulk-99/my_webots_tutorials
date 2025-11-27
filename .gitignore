@@ -1,0 +1,19 @@
+# Build artifacts (these are generated, don't commit)
+build/
+install/
+log/
+
+# IDE files (optional - you can commit these if you want)
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Note: All source files (CMakeLists.txt, package.xml, src/, include/, etc.) 
+# should be committed - they are NOT in .gitignore
+
