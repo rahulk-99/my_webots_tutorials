@@ -1,0 +1,10 @@
+<library path="walker_plugin">
+  <class
+    type="walker::WalkerPlugin"
+    base_class_type="webots_ros2_driver::PluginInterface">
+    <description>
+      Webots plugin for the walker robot implementing Roomba-like behavior.
+    </description>
+  </class>
+</library>
+

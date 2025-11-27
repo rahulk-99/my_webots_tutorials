@@ -1,0 +1,17 @@
+<?xml version="1.0" ?>
+<!--
+  @file walker_robot.urdf
+  @author rahulk99
+  @brief URDF file for the walker robot in Webots
+  @version 0.1
+  @date 2025-11-26
+
+  @copyright Copyright (c) 2025
+  Licensed under the Apache License, Version 2.0
+-->
+<robot name="walker_robot">
+    <webots>
+        <plugin type="walker::WalkerPlugin" />
+    </webots>
+</robot>
+
