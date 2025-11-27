@@ -1,7 +1,6 @@
 # Walker Robot Package
 
 ## Author
-
 RAHUL KUMAR - rahulk99@umd.edu
 
 ## Overview
@@ -9,6 +8,12 @@ RAHUL KUMAR - rahulk99@umd.edu
 This package implements a simple walker algorithm similar to a Roomba robot vacuum cleaner. The robot moves forward until it encounters an obstacle (without colliding), then rotates in place until the path ahead is clear. After that, it moves forward again and repeats the process. Each time the robot rotates, it alternates between rotating clockwise and counterclockwise.
 
 The implementation uses the **State Design Pattern** to manage different behaviors (Forward, RotateCW, RotateCCW states).
+
+### Simulation Screenshot
+
+![Walker Robot Simulation](doc/pic.png)
+
+*Walker robot navigating the Webots simulation environment with obstacles and walls.*
 
 ## Features
 
@@ -134,7 +139,13 @@ walker/
 │   └── walker_world.wbt           # Webots world with obstacles
 ├── resource/
 │   └── walker_robot.urdf          # Robot URDF description
-└── results/                       # Bag files directory (created at runtime)
+├── doc/
+│   ├── pic.png                    # Simulation screenshot
+│   ├── UML_Class_Diagram.pdf      # UML class diagram
+│   ├── State_Diagram.pdf          # UML state diagram
+│   └── Sequence_Diagram.pdf       # UML sequence diagram
+└── results/                       # Bag files directory
+    └── walker_bag_20251126_231452/  # Recorded bag file (184 KB)
 ```
 
 ## State Design Pattern
@@ -149,6 +160,157 @@ State transitions:
 - Forward → RotateCW/RotateCCW (when obstacle detected, alternates direction)
 - RotateCW → Forward (when path is clear)
 - RotateCCW → Forward (when path is clear)
+
+## UML Diagrams
+
+### Class Diagram
+
+The following class diagram illustrates the State Design Pattern implementation:
+
+```mermaid
+classDiagram
+    class Walker {
+        -double obstacle_threshold_
+        -double forward_speed_
+        -vector~double~ distance_readings_
+        -shared_ptr~WalkerState~ current_state_
+        -bool last_rotation_was_cw_
+        +updateSensors(vector~double~)
+        +step(Twist&)
+        +isObstacleDetected() bool
+        +getCurrentStateName() string
+    }
+    
+    class WalkerState {
+        <<abstract>>
+        +execute(Walker&, Twist&) shared_ptr~WalkerState~
+        +getName() string
+    }
+    
+    class ForwardState {
+        +execute(Walker&, Twist&) shared_ptr~WalkerState~
+        +getName() string
+    }
+    
+    class RotateState {
+        #time_point rotation_start_time_
+        #double ROTATION_SPEED
+        #double MIN_ROTATION_TIME
+        #double CLEAR_DISTANCE
+        #shouldContinueRotating(Walker&) bool
+    }
+    
+    class RotateCWState {
+        +execute(Walker&, Twist&) shared_ptr~WalkerState~
+        +getName() string
+    }
+    
+    class RotateCCWState {
+        +execute(Walker&, Twist&) shared_ptr~WalkerState~
+        +getName() string
+    }
+    
+    class WalkerPlugin {
+        -WebotsNode* node_
+        -Publisher~Twist~ cmd_vel_publisher_
+        -WbDeviceTag left_motor_
+        -WbDeviceTag right_motor_
+        -vector~WbDeviceTag~ distance_sensors_
+        -Walker walker_
+        +init(WebotsNode*, parameters)
+        +step()
+    }
+    
+    WalkerState <|-- ForwardState
+    WalkerState <|-- RotateState
+    RotateState <|-- RotateCWState
+    RotateState <|-- RotateCCWState
+    Walker "1" *-- "1" WalkerState : current_state_
+    WalkerPlugin "1" *-- "1" Walker : walker_
+```
+
+### State Diagram
+
+The state machine behavior is shown below:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Forward
+    
+    state Forward {
+        [*] --> Moving
+        Moving: Move forward at constant speed
+        Moving: Check distance sensors
+    }
+    
+    state RotateCW {
+        [*] --> Rotating
+        Rotating: Rotate clockwise
+        Rotating: Check if path is clear
+        Rotating: Ensure min rotation time (3.0s)
+    }
+    
+    state RotateCCW {
+        [*] --> Rotating
+        Rotating: Rotate counterclockwise
+        Rotating: Check if path is clear
+        Rotating: Ensure min rotation time (3.0s)
+    }
+    
+    Forward --> RotateCW: Obstacle detected\n(last rotation was CCW)
+    Forward --> RotateCCW: Obstacle detected\n(last rotation was CW)
+    
+    RotateCW --> Forward: Path clear\n(min time elapsed\nand distance > 0.6m)
+    RotateCCW --> Forward: Path clear\n(min time elapsed\nand distance > 0.6m)
+    
+    Forward --> [*]: Stop
+```
+
+### Sequence Diagram
+
+The interaction between components during normal operation:
+
+```mermaid
+sequenceDiagram
+    participant Webots as Webots Simulation
+    participant Plugin as WalkerPlugin
+    participant Walker as Walker
+    participant Forward as ForwardState
+    participant Sensors as Distance Sensors
+    
+    Note over Webots,Sensors: Initialization
+    Webots->>Plugin: Initialize plugin
+    Plugin->>Walker: Create Walker instance
+    Plugin->>Forward: Set initial state
+    Plugin->>Sensors: Enable distance sensors
+    
+    Note over Webots,Sensors: Normal Operation (Forward)
+    loop Every simulation step
+        Webots->>Plugin: step()
+        Plugin->>Sensors: Read distance values
+        Sensors-->>Plugin: distance_readings[]
+        Plugin->>Walker: updateSensors(distance_readings)
+        Plugin->>Walker: step(cmd_vel)
+        Walker->>Forward: execute(walker, cmd_vel)
+        Forward->>Walker: isObstacleDetected()
+        alt Obstacle detected
+            Forward->>Walker: Transition to RotateCW
+            Walker->>Forward: Create RotateCWState
+        else No obstacle
+            Forward->>Forward: Set cmd_vel.linear.x
+            Forward-->>Walker: Return nullptr (stay in Forward)
+        end
+        Walker-->>Plugin: cmd_vel
+        Plugin->>Webots: Publish /cmd_vel
+    end
+```
+
+### Detailed UML Diagrams
+
+For more detailed UML diagrams, see the PDF files in the `doc/` directory:
+- [`doc/UML_Class_Diagram.pdf`](doc/UML_Class_Diagram.pdf) - Detailed class diagram showing the State Design Pattern structure
+- [`doc/State_Diagram.pdf`](doc/State_Diagram.pdf) - Detailed state machine diagram showing state transitions
+- [`doc/Sequence_Diagram.pdf`](doc/Sequence_Diagram.pdf) - Detailed sequence diagram showing component interactions
 
 ## Testing
 
